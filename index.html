@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Little League Lineup Manager</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <span class="logo">⚾</span>
+      <div>
+        <h1>Little League Lineup Manager</h1>
+        <p class="subtitle">Build your roster, set the batting order, assign positions</p>
+      </div>
+      <div class="header-actions">
+        <button id="btn-print" class="btn btn-secondary">🖨 Print Lineup</button>
+        <button id="btn-clear" class="btn btn-danger">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ROSTER PANEL -->
+    <section class="panel" id="roster-panel">
+      <h2>Roster</h2>
+      <form id="add-player-form" autocomplete="off">
+        <div class="form-row">
+          <input id="input-name" type="text" placeholder="Player name" maxlength="24" required />
+          <input id="input-number" type="number" placeholder="#" min="0" max="99" style="width:60px" />
+          <button type="submit" class="btn btn-primary">Add</button>
+        </div>
+      </form>
+      <ul id="roster-list"></ul>
+    </section>
+
+    <!-- BATTING ORDER PANEL -->
+    <section class="panel" id="lineup-panel">
+      <h2>Batting Order</h2>
+      <p class="hint">Drag to reorder · Click a slot to assign a player</p>
+      <ol id="batting-order"></ol>
+      <p id="lineup-empty" class="empty-msg">Add players from the roster to set your lineup.</p>
+    </section>
+
+    <!-- FIELD POSITIONS PANEL -->
+    <section class="panel" id="positions-panel">
+      <h2>Fielding Positions</h2>
+      <p class="hint">Assign a position to each player in the lineup</p>
+      <div id="field-diagram">
+        <svg viewBox="0 0 340 320" id="field-svg">
+          <!-- Outfield -->
+          <path d="M170,20 Q60,60 40,200 L170,260 L300,200 Q280,60 170,20Z" fill="#5a9e3f" opacity="0.55"/>
+          <!-- Infield dirt -->
+          <ellipse cx="170" cy="200" rx="90" ry="65" fill="#c4944a" opacity="0.55"/>
+          <!-- Bases -->
+          <rect x="163" y="133" width="14" height="14" fill="white" stroke="#333" stroke-width="1.5" transform="rotate(45,170,140)"/>
+          <rect x="93" y="193" width="14" height="14" fill="white" stroke="#333" stroke-width="1.5" transform="rotate(45,100,200)"/>
+          <rect x="233" y="193" width="14" height="14" fill="white" stroke="#333" stroke-width="1.5" transform="rotate(45,240,200)"/>
+          <!-- Home plate -->
+          <polygon points="170,258 162,248 162,238 178,238 178,248" fill="white" stroke="#333" stroke-width="1.5"/>
+          <!-- Pitcher's mound -->
+          <circle cx="170" cy="190" r="8" fill="#b8814a"/>
+          <!-- Position labels -->
+          <text x="170" y="112" class="pos-label" id="pos-CF">CF</text>
+          <text x="60" y="152" class="pos-label" id="pos-LF">LF</text>
+          <text x="272" y="152" class="pos-label" id="pos-RF">RF</text>
+          <text x="170" y="188" class="pos-label" id="pos-P">P</text>
+          <text x="108" y="178" class="pos-label" id="pos-SS">SS</text>
+          <text x="222" y="178" class="pos-label" id="pos-2B">2B</text>
+          <text x="80" y="218" class="pos-label" id="pos-3B">3B</text>
+          <text x="252" y="218" class="pos-label" id="pos-1B">1B</text>
+          <text x="170" y="238" class="pos-label" id="pos-C">C</text>
+        </svg>
+        <div id="field-legend"></div>
+      </div>
+      <table id="positions-table">
+        <thead>
+          <tr><th>#</th><th>Player</th><th>Position</th></tr>
+        </thead>
+        <tbody id="positions-body"></tbody>
+      </table>
+      <p id="positions-empty" class="empty-msg">Add players to the lineup to assign positions.</p>
+    </section>
+  </main>
+
+  <!-- PRINT VIEW -->
+  <div id="print-view">
+    <h2>⚾ Game Lineup</h2>
+    <table id="print-table">
+      <thead><tr><th>Order</th><th>#</th><th>Player</th><th>Position</th></tr></thead>
+      <tbody id="print-body"></tbody>
+    </table>
+    <div id="print-bench">
+      <h3>Bench</h3>
+      <ul id="print-bench-list"></ul>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

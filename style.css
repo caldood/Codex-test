@@ -1,0 +1,339 @@
+/* ───────────────────────────────── Reset & Base ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --green:    #2e7d32;
+  --green-lt: #43a047;
+  --red:      #c62828;
+  --blue:     #1565c0;
+  --tan:      #c4944a;
+  --bg:       #f5f5f0;
+  --card:     #ffffff;
+  --border:   #ddd;
+  --text:     #222;
+  --muted:    #666;
+  --radius:   8px;
+  --shadow:   0 2px 8px rgba(0,0,0,.12);
+}
+
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* ───────────────────────────────── Header ── */
+header {
+  background: var(--green);
+  color: white;
+  padding: 14px 24px;
+  box-shadow: 0 2px 6px rgba(0,0,0,.25);
+}
+.header-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.logo { font-size: 2.2rem; line-height: 1; }
+header h1 { font-size: 1.45rem; font-weight: 700; }
+.subtitle { font-size: .82rem; opacity: .85; margin-top: 2px; }
+.header-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ───────────────────────────────── Buttons ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 14px;
+  border: none;
+  border-radius: var(--radius);
+  font-size: .88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter .15s, transform .1s;
+  white-space: nowrap;
+}
+.btn:hover  { filter: brightness(1.1); }
+.btn:active { transform: scale(.97); }
+
+.btn-primary   { background: var(--green);  color: #fff; }
+.btn-secondary { background: #fff;          color: var(--green); border: 2px solid #fff; }
+.btn-danger    { background: var(--red);    color: #fff; }
+.btn-icon {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px 6px;
+  font-size: 1rem;
+  border-radius: 4px;
+  transition: background .15s;
+}
+.btn-icon:hover { background: #eee; }
+
+/* ───────────────────────────────── Layout ── */
+main {
+  max-width: 1280px;
+  margin: 24px auto;
+  padding: 0 16px;
+  display: grid;
+  grid-template-columns: 280px 1fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  main { grid-template-columns: 1fr 1fr; }
+  #roster-panel { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) {
+  main { grid-template-columns: 1fr; }
+}
+
+/* ───────────────────────────────── Panels ── */
+.panel {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 18px;
+}
+.panel h2 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--green);
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--green-lt);
+}
+.hint {
+  font-size: .78rem;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.empty-msg {
+  font-size: .85rem;
+  color: var(--muted);
+  text-align: center;
+  padding: 16px 0;
+  font-style: italic;
+}
+
+/* ───────────────────────────────── Add-Player Form ── */
+.form-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.form-row input {
+  flex: 1;
+  min-width: 80px;
+  padding: 7px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  font-size: .88rem;
+}
+.form-row input:focus { outline: none; border-color: var(--green); }
+
+/* ───────────────────────────────── Roster List ── */
+#roster-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 480px;
+  overflow-y: auto;
+}
+.roster-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  background: #fafafa;
+  font-size: .88rem;
+  transition: background .15s;
+}
+.roster-item.in-lineup { background: #e8f5e9; border-color: #a5d6a7; }
+.roster-item .jersey {
+  min-width: 28px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--green);
+  background: #e8f5e9;
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+.roster-item .player-name { flex: 1; font-weight: 500; }
+.roster-item .badge {
+  font-size: .72rem;
+  background: var(--green);
+  color: white;
+  border-radius: 10px;
+  padding: 1px 7px;
+}
+.roster-item.dragging { opacity: .4; }
+
+/* ───────────────────────────────── Batting Order ── */
+#batting-order {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 60px;
+}
+.lineup-slot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  background: #fafafa;
+  font-size: .88rem;
+  cursor: grab;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+  min-height: 44px;
+  user-select: none;
+}
+.lineup-slot.filled {
+  border-style: solid;
+  border-color: var(--green-lt);
+  background: #e8f5e9;
+  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+}
+.lineup-slot.drag-over { border-color: var(--tan); background: #fff8e1; }
+.lineup-slot:active { cursor: grabbing; }
+.order-num {
+  min-width: 24px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--muted);
+  font-size: 1rem;
+}
+.lineup-slot.filled .order-num { color: var(--green); }
+.slot-name { flex: 1; font-weight: 500; }
+.slot-jersey {
+  font-size: .78rem;
+  color: var(--muted);
+}
+.slot-pos-badge {
+  font-size: .75rem;
+  font-weight: 700;
+  background: var(--green);
+  color: white;
+  border-radius: 4px;
+  padding: 1px 6px;
+  min-width: 28px;
+  text-align: center;
+}
+
+/* ───────────────────────────────── Fielding Positions ── */
+#field-diagram {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+#field-svg {
+  width: 180px;
+  height: 170px;
+  flex-shrink: 0;
+}
+.pos-label {
+  font-size: 11px;
+  font-weight: 700;
+  fill: white;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: rgba(0,0,0,.5);
+  stroke-width: 3px;
+  cursor: default;
+}
+.pos-label.has-player {
+  fill: #fff700;
+  stroke: rgba(0,0,0,.7);
+}
+
+#field-legend {
+  flex: 1;
+  min-width: 100px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: .75rem;
+}
+.legend-entry {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--green);
+  flex-shrink: 0;
+}
+.legend-name { font-weight: 600; }
+.legend-pos  { color: var(--muted); }
+
+#positions-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .88rem;
+}
+#positions-table th {
+  text-align: left;
+  padding: 6px 8px;
+  background: #f0f4f0;
+  color: var(--muted);
+  font-size: .78rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+#positions-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid #eee;
+  vertical-align: middle;
+}
+#positions-table tr:last-child td { border-bottom: none; }
+#positions-table tr:hover td { background: #f9f9f9; }
+
+.pos-select {
+  width: 100%;
+  padding: 4px 6px;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  font-size: .85rem;
+  background: white;
+  color: var(--text);
+  cursor: pointer;
+}
+.pos-select:focus { outline: none; border-color: var(--green); }
+.pos-select.assigned { border-color: var(--green-lt); background: #e8f5e9; font-weight: 600; }
+
+/* ───────────────────────────────── Print ── */
+#print-view { display: none; }
+
+@media print {
+  body > header,
+  body > main { display: none !important; }
+  #print-view {
+    display: block !important;
+    font-family: Arial, sans-serif;
+    padding: 20px;
+  }
+  #print-view h2 { text-align: center; font-size: 1.4rem; margin-bottom: 16px; }
+  #print-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+  #print-table th, #print-table td { border: 1px solid #999; padding: 8px 12px; }
+  #print-table th { background: #e0e0e0; font-weight: 700; }
+  #print-bench h3 { font-size: 1rem; margin-bottom: 8px; }
+  #print-bench-list { list-style: disc; padding-left: 20px; }
+  #print-bench-list li { margin-bottom: 4px; }
+}
