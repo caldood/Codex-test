@@ -133,7 +133,10 @@ function removeFromLineup(id) {
 }
 
 // ─── Drag-and-drop for batting order ───
-let dragSrcIndex = null;
+let dragSrcIndex  = null;
+let touchDragIdx  = null;   // active touch-drag source index
+let touchClone    = null;   // floating clone element
+let touchOffsetY  = 0;      // finger offset within the dragged row
 
 function renderLineup() {
   const ol   = document.getElementById('batting-order');
@@ -211,6 +214,78 @@ function renderLineup() {
       saveState();
       renderAll();
     });
+
+    // ── Touch drag events (iOS Safari / mobile) ──
+    li.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      const touch = e.touches[0];
+      const rect  = li.getBoundingClientRect();
+      touchOffsetY  = touch.clientY - rect.top;
+      touchDragIdx  = idx;
+
+      // Create a floating visual clone
+      touchClone = li.cloneNode(true);
+      touchClone.style.cssText = [
+        'position:fixed',
+        `left:${rect.left}px`,
+        `top:${rect.top}px`,
+        `width:${rect.width}px`,
+        'opacity:0.85',
+        'pointer-events:none',
+        'z-index:9999',
+        'box-shadow:0 6px 20px rgba(0,0,0,.3)',
+        'transform:scale(1.03)',
+        'border-radius:8px',
+      ].join(';');
+      document.body.appendChild(touchClone);
+      li.classList.add('dragging');
+      e.preventDefault();
+    }, { passive: false });
+
+    li.addEventListener('touchmove', (e) => {
+      if (touchDragIdx === null || !touchClone) return;
+      const touch = e.touches[0];
+      touchClone.style.top = `${touch.clientY - touchOffsetY}px`;
+
+      // Identify the slot under the finger (hide clone first so it isn't picked)
+      touchClone.style.display = 'none';
+      const el = document.elementFromPoint(touch.clientX, touch.clientY);
+      touchClone.style.display = '';
+
+      document.querySelectorAll('.lineup-slot').forEach(s => s.classList.remove('drag-over'));
+      const target = el && el.closest('.lineup-slot.filled');
+      if (target && target !== li) target.classList.add('drag-over');
+
+      e.preventDefault();
+    }, { passive: false });
+
+    const finishTouchDrag = (e) => {
+      if (touchDragIdx === null) return;
+      const srcIdx = touchDragIdx;
+      touchDragIdx = null;
+
+      if (touchClone) { touchClone.remove(); touchClone = null; }
+      li.classList.remove('dragging');
+      document.querySelectorAll('.lineup-slot').forEach(s => s.classList.remove('drag-over'));
+
+      const touch = e.changedTouches && e.changedTouches[0];
+      if (!touch) return;
+
+      const el = document.elementFromPoint(touch.clientX, touch.clientY);
+      const target = el && el.closest('.lineup-slot.filled');
+      if (!target || target === li) return;
+
+      const targetIndex = parseInt(target.dataset.index, 10);
+      if (isNaN(targetIndex) || targetIndex === srcIdx) return;
+
+      const moved = state.lineup.splice(srcIdx, 1)[0];
+      state.lineup.splice(targetIndex, 0, moved);
+      saveState();
+      renderAll();
+    };
+
+    li.addEventListener('touchend',    finishTouchDrag);
+    li.addEventListener('touchcancel', finishTouchDrag);
 
     ol.appendChild(li);
   });

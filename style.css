@@ -204,6 +204,7 @@ main {
   border-color: var(--green-lt);
   background: #e8f5e9;
   box-shadow: 0 1px 4px rgba(0,0,0,.08);
+  touch-action: none; /* allow JS touch handlers to take over on mobile */
 }
 .lineup-slot.drag-over { border-color: var(--tan); background: #fff8e1; }
 .lineup-slot:active { cursor: grabbing; }
