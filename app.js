@@ -1,15 +1,18 @@
 'use strict';
 
 // ─────────────────────────────────── Constants ──
-const POSITIONS = ['P','C','1B','2B','3B','SS','LF','CF','RF','DH','Bench'];
-const MAX_LINEUP = 9;
-const STORAGE_KEY = 'll_lineup_v1';
+const POSITIONS           = ['P','C','1B','2B','3B','SS','LF','CF','RF','DH','Bench'];
+const MAX_LINEUP          = 9;
+const MAX_INNINGS         = 6;
+const MAX_PITCH_INNINGS   = 2;
+const STORAGE_KEY         = 'll_lineup_v1';
 
 // ─────────────────────────────────── State ──
 let state = {
-  players: [],   // { id, name, number }
-  lineup:  [],   // player ids in batting order
-  positions: {}, // { playerId: positionString }
+  players:   [],  // { id, name, number }
+  lineup:    [],  // player ids in batting order
+  positions: {},  // { playerId: positionString }
+  pitching:  {},  // { inning (1-6): playerId }
 };
 
 let nextId = 1;
@@ -26,12 +29,21 @@ function loadState() {
     const parsed = JSON.parse(raw);
     state  = parsed.state;
     nextId = parsed.nextId || 1;
+    // Migrate older saves that lack pitching
+    if (!state.pitching) state.pitching = {};
   } catch (_) { /* ignore corrupt data */ }
 }
 
 // ─────────────────────────────────── Helpers ──
 function getPlayer(id) { return state.players.find(p => p.id === id); }
 function inLineup(id)  { return state.lineup.includes(id); }
+function getInningsPitched(pid) {
+  let count = 0;
+  for (let i = 1; i <= MAX_INNINGS; i++) {
+    if (state.pitching[i] === pid) count++;
+  }
+  return count;
+}
 
 // ─────────────────────────────────── Roster ──
 function renderRoster() {
@@ -98,6 +110,9 @@ function removePlayer(id) {
   state.players = state.players.filter(p => p.id !== id);
   state.lineup  = state.lineup.filter(i => i !== id);
   delete state.positions[id];
+  for (let i = 1; i <= MAX_INNINGS; i++) {
+    if (state.pitching[i] === id) delete state.pitching[i];
+  }
   saveState();
   renderAll();
 }
@@ -328,6 +343,154 @@ function updateFieldDiagram() {
   }
 }
 
+// ─────────────────────────────────── Pitching ──
+function renderPitching() {
+  const gridEl    = document.getElementById('inning-grid');
+  const summaryEl = document.getElementById('pitching-summary');
+  const emptyEl   = document.getElementById('pitching-empty');
+
+  gridEl.innerHTML    = '';
+  summaryEl.innerHTML = '';
+
+  if (!state.players.length) {
+    emptyEl.style.display = '';
+    gridEl.style.display  = 'none';
+    return;
+  }
+  emptyEl.style.display = 'none';
+  gridEl.style.display  = '';
+
+  // ── Inning cards
+  for (let inning = 1; inning <= MAX_INNINGS; inning++) {
+    const assignedPid = state.pitching[inning] || null;
+    const overLimit   = assignedPid && getInningsPitched(assignedPid) > MAX_PITCH_INNINGS;
+
+    const card = document.createElement('div');
+    card.className = 'inning-card'
+      + (assignedPid ? ' filled' : '')
+      + (overLimit   ? ' over-limit' : '');
+
+    const label = document.createElement('div');
+    label.className = 'inning-label';
+    label.textContent = `Inning ${inning}`;
+
+    const sel = document.createElement('select');
+    sel.className = 'pitcher-select' + (assignedPid ? ' assigned' : '');
+
+    const blank = document.createElement('option');
+    blank.value = '';
+    blank.textContent = '— Select —';
+    sel.appendChild(blank);
+
+    for (const p of state.players) {
+      const count = getInningsPitched(p.id);
+      const opt   = document.createElement('option');
+      opt.value   = p.id;
+      let label   = p.name + (p.number ? ` #${p.number}` : '') + ` (${count}/${MAX_PITCH_INNINGS})`;
+      if (count > MAX_PITCH_INNINGS) label += ' ⚠';
+      opt.textContent = label;
+      if (assignedPid === p.id) opt.selected = true;
+      sel.appendChild(opt);
+    }
+
+    sel.onchange = () => {
+      if (sel.value) {
+        state.pitching[inning] = parseInt(sel.value, 10);
+      } else {
+        delete state.pitching[inning];
+      }
+      saveState();
+      renderAll();
+    };
+
+    card.appendChild(label);
+    card.appendChild(sel);
+    gridEl.appendChild(card);
+  }
+
+  // ── Pitcher summary (only if any assignments exist)
+  const pitcherInnings = {};
+  for (let i = 1; i <= MAX_INNINGS; i++) {
+    const pid = state.pitching[i];
+    if (!pid) continue;
+    if (!pitcherInnings[pid]) pitcherInnings[pid] = [];
+    pitcherInnings[pid].push(i);
+  }
+
+  if (!Object.keys(pitcherInnings).length) {
+    summaryEl.style.display = 'none';
+    return;
+  }
+  summaryEl.style.display = '';
+
+  const titleEl = document.createElement('div');
+  titleEl.className = 'summary-title';
+  titleEl.textContent = 'Pitcher Summary';
+  summaryEl.appendChild(titleEl);
+
+  for (const [pidStr, innings] of Object.entries(pitcherInnings)) {
+    const pid    = parseInt(pidStr, 10);
+    const player = getPlayer(pid);
+    if (!player) continue;
+
+    const count = innings.length;
+    const over  = count > MAX_PITCH_INNINGS;
+
+    const row = document.createElement('div');
+    row.className = 'pitcher-row' + (over ? ' over-limit' : '');
+
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'pitcher-name';
+    nameSpan.textContent = player.name + (player.number ? ` #${player.number}` : '');
+
+    const inningsSpan = document.createElement('span');
+    inningsSpan.className = 'innings-list';
+    inningsSpan.textContent = `Inn. ${innings.join(', ')}`;
+
+    const barWrap = document.createElement('div');
+    barWrap.className = 'innings-bar-wrap';
+    const barFill = document.createElement('div');
+    barFill.className = 'innings-bar-fill' + (over ? ' over' : '');
+    barFill.style.width = `${Math.min(count / MAX_PITCH_INNINGS * 100, 100)}%`;
+    barWrap.appendChild(barFill);
+
+    const countSpan = document.createElement('span');
+    countSpan.className = 'innings-count'
+      + (over ? ' over' : count === MAX_PITCH_INNINGS ? ' full' : '');
+    countSpan.textContent = `${count}/${MAX_PITCH_INNINGS}` + (over ? ' ⚠' : '');
+
+    row.appendChild(nameSpan);
+    row.appendChild(inningsSpan);
+    row.appendChild(barWrap);
+    row.appendChild(countSpan);
+    summaryEl.appendChild(row);
+  }
+}
+
+function autoFillPitching() {
+  state.pitching = {};
+  // Prefer batting lineup order; fall back to roster order
+  const candidates = state.lineup.length
+    ? state.lineup.map(id => getPlayer(id)).filter(Boolean)
+    : [...state.players];
+  if (!candidates.length) return;
+
+  let pitcherIndex    = 0;
+  let inningsAssigned = 0;
+
+  for (let inning = 1; inning <= MAX_INNINGS; inning++) {
+    if (inningsAssigned >= MAX_PITCH_INNINGS) {
+      pitcherIndex    = (pitcherIndex + 1) % candidates.length;
+      inningsAssigned = 0;
+    }
+    state.pitching[inning] = candidates[pitcherIndex].id;
+    inningsAssigned++;
+  }
+
+  saveState();
+  renderAll();
+}
+
 // ─────────────────────────────────── Print ──
 function buildPrintView() {
   const tbody = document.getElementById('print-body');
@@ -357,6 +520,22 @@ function buildPrintView() {
   } else {
     document.getElementById('print-bench').style.display = 'none';
   }
+
+  // Pitching schedule
+  const pitchBody = document.getElementById('print-pitching-body');
+  pitchBody.innerHTML = '';
+  let hasPitching = false;
+  for (let inning = 1; inning <= MAX_INNINGS; inning++) {
+    const pid    = state.pitching[inning];
+    const player = pid ? getPlayer(pid) : null;
+    const tr     = document.createElement('tr');
+    tr.innerHTML = `<td>${inning}</td>
+      <td>${player ? player.name : '—'}</td>
+      <td>${player && player.number ? '#' + player.number : ''}</td>`;
+    pitchBody.appendChild(tr);
+    if (player) hasPitching = true;
+  }
+  document.getElementById('print-pitching').style.display = hasPitching ? '' : 'none';
 }
 
 // ─────────────────────────────────── Render All ──
@@ -364,6 +543,7 @@ function renderAll() {
   renderRoster();
   renderLineup();
   renderPositions();
+  renderPitching();
   buildPrintView();
 }
 
@@ -387,10 +567,16 @@ document.getElementById('btn-print').addEventListener('click', () => {
 
 document.getElementById('btn-clear').addEventListener('click', () => {
   if (!confirm('Reset everything? This will clear all players and the lineup.')) return;
-  state  = { players: [], lineup: [], positions: {} };
+  state  = { players: [], lineup: [], positions: {}, pitching: {} };
   nextId = 1;
   saveState();
   renderAll();
+});
+
+document.getElementById('btn-autofill').addEventListener('click', () => {
+  const hasAssignments = Object.keys(state.pitching).length > 0;
+  if (hasAssignments && !confirm('Replace current pitching assignments with auto-fill?')) return;
+  autoFillPitching();
 });
 
 // ─────────────────────────────────── Init ──
